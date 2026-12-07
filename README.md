@@ -302,7 +302,7 @@ deactivate && rm -rf .venv
 ## Screenshots
 
 **Evidently dashboard: 20 days of monitoring**
-[Dashboard](assets/dashboard.png)
+[assets/dashboard.png]
 
 **Report: data drift for the scanner recalibration**
 <!-- ![Drift report](assets/drift_report.png) -->

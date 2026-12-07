@@ -301,10 +301,8 @@ deactivate && rm -rf .venv
 
 ## Screenshots
 
-_To be added: put the images in `assets/`._
-
 **Evidently dashboard: 20 days of monitoring**
-<!-- ![Dashboard](assets/dashboard.png) -->
+[Dashboard](assets/dashboard.png)
 
 **Report: data drift for the scanner recalibration**
 <!-- ![Drift report](assets/drift_report.png) -->

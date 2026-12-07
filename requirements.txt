@@ -1,0 +1,5 @@
+evidently==0.7.23
+pandas>=2.2,<3   # evidently 0.7.x imports a helper that pandas 3 removed
+numpy>=1.26,<3
+scikit-learn>=1.5,<2
+joblib>=1.4

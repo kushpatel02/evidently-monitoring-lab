@@ -1,0 +1,99 @@
+name: Tests + scheduled drift monitoring
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "assets/**"]
+  pull_request:
+  schedule:
+    - cron: "0 7 * * *" # daily at 07:00 UTC
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Production scenario to monitor
+        type: choice
+        options: [baseline, scanner_recalibration, population_shift, data_quality]
+        default: baseline
+      severity:
+        description: "Severity, 0 to 1"
+        default: "1.0"
+      fail_on:
+        description: Fail the job on ALERT only, or on WARN too
+        type: choice
+        options: [alert, warn]
+        default: alert
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt pytest ruff
+      - run: ruff check . && ruff format --check .
+      - run: pytest -v
+
+  monitor:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      SCENARIO: ${{ inputs.scenario || 'baseline' }}
+      SEVERITY: ${{ inputs.severity || '1.0' }}
+      FAIL_ON: ${{ inputs.fail_on || 'alert' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+
+      - name: Run monitoring check (exit code 1 = gate failed)
+        run: |
+          python -m src.run_monitoring check \
+            --scenario "$SCENARIO" --severity "$SEVERITY" --fail-on "$FAIL_ON" \
+            --seed "${{ github.run_number }}"
+
+      - name: Job summary
+        if: always()
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, pathlib
+          for f in sorted(pathlib.Path("reports").glob("*/result.json")):
+              r = json.loads(f.read_text())
+              icon = {"OK": "✅", "WARN": "⚠️", "ALERT": "🚨"}[r["status"]]
+              print(f"## {icon} {r['status']}: `{r['batch_name']}`\n")
+              print("| metric | value |\n|---|---|")
+              for k in ("n_rows", "drifted_share", "prediction_drift_score", "missing_share",
+                        "malignant_recall", "precision", "roc_auc"):
+                  print(f"| {k} | {r[k]} |")
+              if r["failed"]:
+                  print("\n**Failed tests**\n")
+                  for t in r["failed"]:
+                      print(f"- {'🚨 critical' if t['critical'] else '⚠️ warning'}: {t['name']}")
+          EOF
+
+      - name: Upload Evidently reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidently-report-${{ env.SCENARIO }}-${{ github.run_number }}
+          path: reports/
+          retention-days: 14

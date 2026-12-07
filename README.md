@@ -306,16 +306,14 @@ deactivate && rm -rf .venv
 ![Dashboard](assets/dashboard_2.png)
 
 **Report: data drift for the scanner recalibration**
-<!-- ![Drift report](assets/drift_report.png) -->
+![Drift report](assets/drift_report.png)
+![Drift report](assets/drift_report_2.png)
 
 **Report: failed tests for the data quality bug**
-<!-- ![Tests](assets/tests_failed.png) -->
+![Tests](assets/tests_failed.png)
 
 **CLI: 20-day simulation output**
-<!-- ![CLI](assets/cli_simulate.png) -->
-
-**GitHub Actions: monitoring job summary**
-<!-- ![Actions](assets/actions_summary.png) -->
+![CLI](assets/cli_simulate.png)
 
 **Unit tests passing**
-<!-- ![pytest](assets/pytest.png) -->
+![pytest](assets/pytest.png)
